@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <link rel="icon" href="./favicon.ico">
+    <link rel="preload" as="style" href="https://fonts.font.im/css2?family=Noto+Sans+SC&display=swap">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>gfStory</title>
+    <script type="module" crossorigin src="./assets/simulator-0f12c479.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/StoryTeller-b8c76e96.js">
+    <link rel="stylesheet" href="./assets/StoryTeller-7e474c65.css">
+    <link rel="stylesheet" href="./assets/simulator-c632b5f1.css">
+    <style>
+      #gf-end{position:fixed;inset:0;z-index:99999;display:none;
+        align-items:center;justify-content:center;
+        background:rgba(0,0,0,.62);
+        -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+        animation:gf-fade .22s ease}
+      #gf-end.on{display:flex}
+      @keyframes gf-fade{from{opacity:0}to{opacity:1}}
+      #gf-end .card{
+        min-width:min(620px,76vw);max-width:88vw;
+        padding:26px 30px 22px;border-radius:24px;
+        background:#1c1c1e;color:#fff;
+        box-shadow:0 24px 60px rgba(0,0,0,.6);
+        font-family:"MiSans","PingFang SC","Noto Sans SC",system-ui,sans-serif;
+        animation:gf-pop .24s cubic-bezier(.2,.9,.3,1.2)}
+      @keyframes gf-pop{from{transform:scale(.92);opacity:0}to{transform:scale(1);opacity:1}}
+      #gf-end h3{margin:0 0 8px;font-size:21px;font-weight:700;letter-spacing:-.01em}
+      #gf-end .sub{font-size:13.5px;color:#8e8e93;line-height:1.65}
+      #gf-end .sub b{color:#ff6900;font-weight:600}
+      #gf-end .sub .act{color:#ffb64d;font-weight:600}
+      #gf-end .prog{margin-top:12px;height:3px;border-radius:2px;background:#2c2c2e;overflow:hidden}
+      #gf-end .prog i{display:block;height:100%;background:#ff6900;border-radius:2px;transition:width .3s}
+      #gf-end .acts{display:flex;gap:10px;justify-content:flex-end;margin-top:22px;flex-wrap:wrap}
+      #gf-end button{
+        height:42px;padding:0 20px;border:0;border-radius:999px;
+        font-size:14px;font-weight:600;font-family:inherit;
+        background:#ff6900;color:#fff;transition:transform .1s,background .15s;
+        white-space:nowrap}
+      #gf-end button:active{transform:scale(.96);background:#e05e00}
+      #gf-end button.ghost{background:#2c2c2e;color:#fff}
+      #gf-end button.ghost:active{background:#3a3a3e}
+      #gf-end button[disabled]{opacity:.4}
+      #gf-end .hintline{margin-top:10px;font-size:11.5px;color:#5c5c61}
+      #gf-toast{position:fixed;left:50%;top:26px;transform:translate(-50%,-14px);z-index:99997;
+        padding:10px 18px;border-radius:999px;background:rgba(28,28,30,.92);color:#fff;
+        font:13px/1 "MiSans","PingFang SC",system-ui,sans-serif;letter-spacing:.02em;
+        box-shadow:0 8px 24px rgba(0,0,0,.5);opacity:0;pointer-events:none;
+        transition:opacity .2s,transform .2s}
+      #gf-toast.on{opacity:1;transform:translate(-50%,0)}
+      /* ===== 自建章节选择（指北顺序）===== */
+      #gf-menu{position:fixed;inset:0;z-index:99996;display:none;
+        background:rgba(0,0,0,.6);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+      #gf-menu.on{display:flex}
+      #gf-menu .panel{margin:auto;width:min(1180px,94vw);height:min(660px,88vh);
+        display:flex;border-radius:26px;overflow:hidden;background:#17171a;color:#fff;
+        box-shadow:0 30px 80px rgba(0,0,0,.65);animation:gf-pop .2s ease;
+        font-family:"MiSans","PingFang SC","Noto Sans SC",system-ui,sans-serif}
+      #gf-menu .col-l{width:36%;min-width:250px;display:flex;flex-direction:column;
+        border-right:1px solid #26262a}
+      #gf-menu .col-r{flex:1;display:flex;flex-direction:column;background:#1b1b1f}
+      #gf-menu .hd{padding:18px 18px 10px;display:flex;align-items:center;gap:10px}
+      #gf-menu .hd h4{margin:0;font-size:16px;font-weight:600}
+      #gf-menu .x{margin-left:auto;width:32px;height:32px;border:0;border-radius:50%;
+        background:#2c2c31;color:#c8c8cd;font-size:15px;line-height:1}
+      #gf-menu input{width:100%;height:38px;border:0;border-radius:999px;background:#232327;
+        color:#fff;padding:0 16px;font-size:13.5px;outline:none}
+      #gf-menu .search{padding:0 16px 10px}
+      #gf-menu .list{flex:1;overflow-y:auto;padding:4px 10px 16px;-webkit-overflow-scrolling:touch}
+      #gf-menu .ch{display:flex;align-items:center;gap:8px;padding:11px 12px;border-radius:14px;
+        font-size:14px;color:#cfcfd4}
+      #gf-menu .ch.on{background:#2b2b32;color:#fff}
+      #gf-menu .ch .n{margin-left:auto;font-size:11px;color:#7c7c82;flex:none}
+      #gf-menu .ch .d{width:5px;height:5px;border-radius:50%;background:#ff6900;flex:none;opacity:0}
+      #gf-menu .ch.act .d{opacity:1;background:#4da3ff}
+      #gf-menu .rh{padding:20px 22px 8px}
+      #gf-menu .rh h3{margin:0;font-size:18px;font-weight:600}
+      #gf-menu .rh p{margin:6px 0 0;font-size:12px;color:#8e8e93}
+      #gf-menu .secs{flex:1;overflow-y:auto;padding:8px 12px 20px;-webkit-overflow-scrolling:touch}
+      #gf-menu .sec{padding:12px 14px;border-radius:12px;font-size:14px;color:#cfcfd4;
+        display:flex;align-items:center;gap:10px}
+      #gf-menu .sec:active{background:#26262b}
+      #gf-menu .sec.cur{background:#2e2214;color:#ffb64d}
+      #gf-menu .sec small{margin-left:auto;font-size:11px;color:#7c7c82}
+      #gf-menu .empty{padding:30px;text-align:center;color:#6b6b72;font-size:13px}
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <div id="gf-dbg" style="display:none;position:fixed;right:8px;bottom:8px;z-index:99998;
+      font:11px/1.4 monospace;color:#0f0;background:#000c;padding:4px 8px;
+      border-radius:6px;pointer-events:none;max-width:60vw">dbg</div>
+
+    <div id="gf-menu">
+      <div class="panel">
+        <div class="col-l">
+          <div class="hd"><h4>章节</h4><button class="x" id="gf-menu-x">✕</button></div>
+          <div class="search"><input id="gf-menu-q" placeholder="搜索章节 / 小节"></div>
+          <div class="list" id="gf-menu-ch"></div>
+        </div>
+        <div class="col-r">
+          <div class="rh"><h3 id="gf-menu-t">选择章节</h3><p id="gf-menu-s"></p></div>
+          <div class="secs" id="gf-menu-secs"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="gf-toast"></div>
+
+    <div id="gf-end">
+      <div class="card">
+        <h3 id="gf-t">本段已结束</h3>
+        <div class="sub" id="gf-s">…</div>
+        <div class="prog"><i id="gf-p" style="width:0%"></i></div>
+        <div class="acts">
+          <button class="ghost" id="gf-stay">留在本段</button>
+          <button class="ghost" id="gf-skip" hidden>跳过活动</button>
+          <button id="gf-go">进入下一段</button>
+        </div>
+        <div class="hintline" id="gf-hint"></div>
+      </div>
+    </div>
+
+    <script>
+    (function () {
+      var dbCache = null, cur = null, meta = null;
+      var lastProbe = '', fired = false;
+      // 自动播放“意图”：只要用户开着自动，就跨小节保持；不跟随按钮的瞬时状态
+      var autoIntent = false, autoSpd = 0, wdTimer = null, wdTicks = 0,
+          lastClickAt = 0, toastTimer = null;
+      var $ = function (id) { return document.getElementById(id); };
+
+      function dbg(msg) {
+        if (window.__GF_DEBUG) {
+          var d = $('gf-dbg');
+          if (d) { d.textContent = msg; d.style.display = 'block'; }
+        }
+        console.log('[gf] ' + msg);
+      }
+
+      function esc(x) {
+        return String(x == null ? '' : x).replace(/[&<>"]/g, function (c) {
+          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '"' }[c];
+        });
+      }
+      function strip(html) {
+        var d = document.createElement('div');
+        d.innerHTML = html;
+        return (d.textContent || '').replace(/\s+/g, ' ').trim();
+      }
+      function getStory() {
+        return new URLSearchParams(location.search).get('story') || null;
+      }
+      async function loadDb() {
+        if (dbCache) return dbCache;
+        try { dbCache = await (await fetch('playorder.json')).json(); }
+        catch (e) { dbCache = {}; }
+        return dbCache;
+      }
+
+      async function init() {
+        var s = getStory();
+        if (!s || s === cur) return;
+        cur = s; fired = false; meta = null; lastProbe = '';
+        // ?auto=1&spd=10：上一段在自动播放 → 本段继续自动，并沿用速度
+        var q = new URLSearchParams(location.search);
+        autoIntent = q.get('auto') === '1';
+        var sp = parseInt(q.get('spd'), 10);
+        if (sp > 0) autoSpd = sp;
+        else {
+          try { autoSpd = parseInt(localStorage.getItem('gf_spd'), 10) || 0; }
+          catch (e) { autoSpd = 0; }
+        }
+        if (autoIntent) startWatchdog();
+        hide();
+        try {
+          var db = await loadDb();
+          meta = db[s] || null;
+          dbg('init ' + s + ' meta=' + (meta ? 1 : 0) + ' keys=' + Object.keys(db).length);
+          var txt = await (await fetch('stories/' + s)).text();
+          var ps = [], re = /<p>([\s\S]*?)<\/p>/g, m;
+          while ((m = re.exec(txt))) { var t = strip(m[1]); if (t) ps.push(t); }
+          if (ps.length) lastProbe = ps[ps.length - 1].slice(0, 26);
+          dbg('txt=' + txt.length + ' ps=' + ps.length +
+              ' probe=' + lastProbe.slice(0, 10));
+        } catch (e) {
+          dbg('ERR ' + e);
+        }
+      }
+
+      function autoBtn() {
+        var btns = document.querySelectorAll('.button-slot button');
+        for (var i = 0; i < btns.length; i++) {
+          if ((btns[i].textContent || '').indexOf('自动') >= 0) return btns[i];
+        }
+        return null;
+      }
+      function speedInput() {
+        var box = document.querySelector('.auto-speed');
+        return box ? box.querySelector('input[type=range]') : null;
+      }
+      function setSpeed(v) {
+        var i = speedInput();
+        if (!i || !(v > 0)) return;
+        if (String(i.value) !== String(v)) {
+          i.value = String(v);
+          i.dispatchEvent(new Event('input', { bubbles: true }));
+          i.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+      }
+      function saveIntent(on) {
+        autoIntent = on;
+        try { localStorage.setItem('gf_auto', on ? '1' : '0'); } catch (e) {}
+      }
+      // 用户点「菜单」→ 拦截原生菜单，改用自建章节面板；点「自动」→ 记录意图
+      document.addEventListener('click', function (e) {
+        var b = e.target && e.target.closest ? e.target.closest('.button-slot button') : null;
+        if (!b) return;
+        var txt = b.textContent || '';
+        if (txt.indexOf('菜单') >= 0) {
+          e.preventDefault();
+          e.stopPropagation();
+          openMenu();
+          return;
+        }
+        if (txt.indexOf('自动') < 0) return;
+        saveIntent(!b.classList.contains('toggled'));
+        if (autoIntent) startWatchdog();
+      }, true);
+      // 用户拖速度条：记住这个速度，跨小节沿用
+      document.addEventListener('input', function (e) {
+        var t = e.target;
+        if (!t || t.type !== 'range' || !t.closest || !t.closest('.auto-speed')) return;
+        var v = parseInt(t.value, 10) || 0;
+        if (v > 0) {
+          autoSpd = v;
+          try { localStorage.setItem('gf_spd', String(v)); } catch (err) {}
+        }
+      }, true);
+      // 自动守卫：按钮被 gfStory 重建/复位就重新点亮；速度被重置就调回去
+      function startWatchdog() {
+        if (wdTimer) return;
+        wdTicks = 0;
+        wdTimer = setTimeout(watchdog, 600);
+      }
+      function watchdog() {
+        wdTimer = null;
+        if (!autoIntent) return;
+        var b = autoBtn();
+        if (b && !b.classList.contains('toggled') && !fired &&
+            Date.now() - lastClickAt > 1500) {
+          lastClickAt = Date.now();
+          b.click();
+        }
+        if (b && b.classList.contains('toggled') && autoSpd > 0) setSpeed(autoSpd);
+        if (wdTicks++ < 7200) wdTimer = setTimeout(watchdog, 500);
+      }
+      // 兜底：用户点了自动但我们没捕捉到（比如点击被别的层吃掉）
+      function adoptAuto() {
+        var b = autoBtn();
+        if (b && b.classList.contains('toggled') && !autoIntent) {
+          saveIntent(true);
+          startWatchdog();
+        }
+      }
+      function toast(msg) {
+        var t = $('gf-toast');
+        if (!t) return;
+        t.textContent = msg;
+        t.classList.add('on');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { t.classList.remove('on'); }, 2200);
+      }
+      // 本段播完：自动播放时直接续下一段（活动/主线交界处走主线），否则弹窗询问
+      function onEnd() {
+        if (fired) return;
+        fired = true;
+        var b = autoBtn(), a = autoIntent || !!(b && b.classList.contains('toggled'));
+        dbg('END auto=' + a + ' branch=' + (meta && meta.branch ? 1 : 0));
+        if (a && meta && meta.next) {
+          var target = meta.branch ? meta.branch.altFile : meta.next;
+          toast(meta.branch ? '自动播放 · 跳过活动，回主线' : '自动播放 · 进入下一段');
+          setTimeout(function () { jumpTo(target, true); }, 1000);
+          return;
+        }
+        setTimeout(show, 900);
+      }
+      function tick() {
+        adoptAuto();
+        if (fired) return;
+        // 只认 gfStory 播完后显示的「故事结束」四个字，其余一律不判，避免误跳
+        var body = document.body.innerText || '';
+        if (body.indexOf('故事结束') >= 0) onEnd();
+      }
+
+      function show() {
+        var t = $('gf-t'), s = $('gf-s'), p = $('gf-p');
+        var go = $('gf-go'), skip = $('gf-skip'), hint = $('gf-hint');
+        skip.hidden = true; hint.textContent = '';
+
+        if (!meta) { return; }
+
+        if (!meta.next) {
+          t.textContent = '全部剧情已读完';
+          s.textContent = '已经到达最后一段。';
+          p.style.width = '100%';
+          go.disabled = true; go.textContent = '已是最后一段';
+          $('gf-end').classList.add('on');
+          return;
+        }
+
+        // 章节内进度
+        var posTxt = '本段 ' + meta.i + ' / ' + meta.n +
+                     '　·　进度 ' + meta.pos + ' / ' + meta.sum +
+                     '（' + Math.round(meta.pos / meta.sum * 100) + '%）';
+        p.style.width = (meta.pos / meta.sum * 100) + '%';
+
+        if (meta.branch) {
+          // 指北顺序：主线之后插入活动 → 让玩家选择
+          t.textContent = '主线这一段结束了';
+          s.innerHTML =
+            '按「补剧情指北」，接下来先插一段活动剧情：<br>' +
+            '<span class="act">' + esc(meta.branch.actChapter) + '</span><br>' +
+            posTxt +
+            '<br>也可以跳过活动，直接回主线。';
+          go.disabled = false;
+          go.textContent = '进入活动剧情';
+          skip.hidden = false;
+          skip.textContent = '跳过，回主线';
+          hint.textContent = '跳过：' + meta.branch.altChapter;
+        } else {
+          t.textContent = '本段已结束';
+          s.innerHTML = '下一段：<b>' + esc(meta.nextChapter) + ' · ' +
+                        esc(meta.nextSection) + '</b><br>' + posTxt;
+          go.disabled = false;
+          go.textContent = '进入下一段';
+        }
+        $('gf-end').classList.add('on');
+      }
+
+      function hide() { $('gf-end').classList.remove('on'); }
+      // ===== 自建章节选择面板：按 playorder 顺序（指北序）列章节 =====
+      var chData = null, chSel = -1;
+      async function loadChapters() {
+        if (chData) return chData;
+        try { chData = await (await fetch('chapters.json')).json(); }
+        catch (e) { chData = { chapters: [] }; }
+        return chData;
+      }
+      function menuList() {
+        var q = ($('gf-menu-q').value || '').trim().toLowerCase();
+        var html = '', list = chData.chapters;
+        for (var i = 0; i < list.length; i++) {
+          var c = list[i];
+          if (q) {
+            var hit = c.name.toLowerCase().indexOf(q) >= 0;
+            if (!hit) {
+              for (var j = 0; j < c.sections.length; j++) {
+                if (c.sections[j].name.toLowerCase().indexOf(q) >= 0) { hit = true; break; }
+              }
+            }
+            if (!hit) continue;
+          }
+          html += '<div class="ch' + (i === chSel ? ' on' : '') +
+                  (c.cls === 'activity' ? ' act' : '') + '" data-i="' + i + '">' +
+                  '<i class="d"></i><span>' + esc(c.name) + '</span>' +
+                  '<span class="n">' + c.sections.length + '</span></div>';
+        }
+        $('gf-menu-ch').innerHTML = html || '<div class="empty">没有匹配的章节</div>';
+      }
+      function menuSecs() {
+        var c = chData.chapters[chSel];
+        if (!c) return;
+        var cur = getStory(), html = '';
+        $('gf-menu-t').textContent = c.name;
+        $('gf-menu-s').textContent = (c.cls === 'activity' ? '活动剧情' : '主线剧情') +
+                                     ' · ' + c.sections.length + ' 节';
+        for (var i = 0; i < c.sections.length; i++) {
+          var s = c.sections[i];
+          html += '<div class="sec' + (s.file === cur ? ' cur' : '') +
+                  '" data-f="' + esc(s.file) + '"><span>' + esc(s.name) + '</span>' +
+                  (s.branch ? '<small>交界</small>' : '') + '</div>';
+        }
+        $('gf-menu-secs').innerHTML = html;
+      }
+      async function openMenu() {
+        await loadChapters();
+        var cur = getStory();
+        chSel = -1;
+        for (var i = 0; i < chData.chapters.length && chSel < 0; i++) {
+          var ss = chData.chapters[i].sections;
+          for (var j = 0; j < ss.length; j++) {
+            if (ss[j].file === cur) { chSel = i; break; }
+          }
+        }
+        if (chSel < 0 && chData.chapters.length) chSel = 0;
+        $('gf-menu-q').value = '';
+        menuList();
+        menuSecs();
+        $('gf-menu').classList.add('on');
+      }
+      function closeMenu() { $('gf-menu').classList.remove('on'); }
+
+      $('gf-menu-x').onclick = closeMenu;
+      $('gf-menu').onclick = function (e) { if (e.target === this) closeMenu(); };
+      $('gf-menu-q').oninput = menuList;
+      $('gf-menu-ch').onclick = function (e) {
+        var d = e.target.closest ? e.target.closest('.ch') : null;
+        if (!d) return;
+        chSel = parseInt(d.getAttribute('data-i'), 10);
+        menuList();
+        menuSecs();
+        $('gf-menu-secs').scrollTop = 0;
+      };
+      $('gf-menu-secs').onclick = function (e) {
+        var d = e.target.closest ? e.target.closest('.sec') : null;
+        if (!d) return;
+        var f = d.getAttribute('data-f');
+        closeMenu();
+        jumpTo(f, autoIntent);
+      };
+
+      function jumpTo(file, keepAuto) {
+        var u = new URL(location.href);
+        u.searchParams.set('story', file);
+        if (keepAuto) {
+          u.searchParams.set('auto', '1');
+          if (autoSpd > 0) u.searchParams.set('spd', String(autoSpd));
+          else u.searchParams.delete('spd');
+        } else {
+          u.searchParams.delete('auto');
+          u.searchParams.delete('spd');
+        }
+        location.href = u.toString();
+      }
+
+      $('gf-go').onclick = function () {
+        if (meta && meta.next) jumpTo(meta.next);
+      };
+      $('gf-skip').onclick = function () {
+        if (meta && meta.branch) jumpTo(meta.branch.altFile);
+      };
+      $('gf-stay').onclick = hide;
+
+      var lastSearch = location.search;
+      setInterval(function () {
+        if (location.search !== lastSearch) {
+          lastSearch = location.search;
+          init();
+        }
+        tick();
+      }, 700);
+
+      window.addEventListener('load', function () { setTimeout(init, 600); });
+      document.addEventListener('DOMContentLoaded', function () { setTimeout(init, 800); });
+    })();
+    </script>
+  </body>
+</html>

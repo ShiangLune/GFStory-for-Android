@@ -35,3 +35,12 @@ public/images
 public/stories
 public/search
 src/assets/*.json
+
+# ---- apk/ (本 fork) ----
+apk/build/
+apk/app/build/
+apk/assets/
+*.apk
+*.idsig
+*.jks
+*.keystore

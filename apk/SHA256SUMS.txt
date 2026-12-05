@@ -1,0 +1,15 @@
+GFStory.apk  v1.0.0  (com.gfstory.offline, versionCode 1)
+
+size    1948026751 bytes  (1.81 GiB)
+sha256  e101e0a2ac0f3b444fd3017775cc2ad283997ce8cf51fee67f7f8917b6b31927
+md5     01489afb4929cc8ee64de0e6c5fbecdd
+
+签名  自签名（v1 + v2），升级需同签名包
+最低   Android 7.0 / API 24（targetSdk 34）
+内容   剧情 2475 小节 / 223 章（指北序），立绘 2693 张，BGM 与音效 569 条，全内置离线
+
+校验示例
+  Windows    certutil -hashfile GFStory.apk SHA256
+  macOS      shasum -a 256 GFStory.apk
+  Linux      sha256sum GFStory.apk
+  Android    sha256sum /sdcard/Download/GFStory.apk
