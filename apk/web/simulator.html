@@ -83,6 +83,19 @@
       #gf-menu .sec:active{background:#26262b}
       #gf-menu .sec.cur{background:#2e2214;color:#ffb64d}
       #gf-menu .sec small{margin-left:auto;font-size:11px;color:#7c7c82}
+      #gf-menu .ch span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      #gf-menu .sec span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;
+        white-space:nowrap}
+      #gf-menu .grp{margin:10px 4px 2px;padding:10px 12px;border-radius:12px;background:#222227;
+        display:flex;align-items:center;gap:9px;font-size:13px;color:#a9a9b0}
+      #gf-menu .grp:active{background:#2a2a30}
+      #gf-menu .grp i{width:6px;height:6px;border-right:1.6px solid #8e8e93;
+        border-bottom:1.6px solid #8e8e93;transform:rotate(-45deg);
+        transition:transform .18s;flex:none}
+      #gf-menu .grp.open i{transform:rotate(45deg)}
+      #gf-menu .grp small{margin-left:auto;font-size:11px;color:#7c7c82}
+      #gf-menu .gex.hide{display:none}
+      #gf-menu .sec.ex{color:#9a9aa2;font-size:13px}
       #gf-menu .empty{padding:30px;text-align:center;color:#6b6b72;font-size:13px}
     </style>
   </head>
@@ -290,8 +303,10 @@
         adoptAuto();
         if (fired) return;
         // 只认 gfStory 播完后显示的「故事结束」四个字，其余一律不判，避免误跳
+        // 只认「故事结束」出现在正文末尾附近，避免台词里提到这四个字就误跳
         var body = document.body.innerText || '';
-        if (body.indexOf('故事结束') >= 0) onEnd();
+        var i = body.lastIndexOf('故事结束');
+        if (i >= 0 && body.length - i <= 120) onEnd();
       }
 
       function show() {
@@ -369,19 +384,35 @@
         }
         $('gf-menu-ch').innerHTML = html || '<div class="empty">没有匹配的章节</div>';
       }
+      var secOpen = false;   // 「玩法提示」分组是否展开（换章时收起）
+      function secRow(s, cur) {
+        return '<div class="sec' + (s.file === cur ? ' cur' : '') +
+               (s.extra ? ' ex' : '') + '" data-f="' + esc(s.file) + '"><span>' +
+               esc(s.name) + '</span>' + (s.branch ? '<small>交界</small>' : '') + '</div>';
+      }
       function menuSecs() {
         var c = chData.chapters[chSel];
         if (!c) return;
-        var cur = getStory(), html = '';
+        var cur = getStory(), html = '', norm = [], ex = [];
+        for (var i = 0; i < c.sections.length; i++) {
+          (c.sections[i].extra ? ex : norm).push(c.sections[i]);
+        }
+        for (var i = 0; i < norm.length; i++) html += secRow(norm[i], cur);
+        var q = ($('gf-menu-q').value || '').trim();
+        var curInEx = false;
+        for (var j = 0; j < ex.length; j++) { if (ex[j].file === cur) curInEx = true; }
+        var open = secOpen || norm.length === 0 || (q && ex.length > 0) || curInEx;
+        if (ex.length) {
+          html += '<div class="grp' + (open ? ' open' : '') + '" id="gf-menu-grp">' +
+                  '<i></i><span>玩法提示</span><small>' + ex.length + ' 条</small></div>';
+          var inner = '';
+          for (var j = 0; j < ex.length; j++) inner += secRow(ex[j], cur);
+          html += '<div class="gex' + (open ? '' : ' hide') + '">' + inner + '</div>';
+        }
         $('gf-menu-t').textContent = c.name;
         $('gf-menu-s').textContent = (c.cls === 'activity' ? '活动剧情' : '主线剧情') +
-                                     ' · ' + c.sections.length + ' 节';
-        for (var i = 0; i < c.sections.length; i++) {
-          var s = c.sections[i];
-          html += '<div class="sec' + (s.file === cur ? ' cur' : '') +
-                  '" data-f="' + esc(s.file) + '"><span>' + esc(s.name) + '</span>' +
-                  (s.branch ? '<small>交界</small>' : '') + '</div>';
-        }
+          ' · ' + c.sections.length + ' 节' +
+          (ex.length ? '　玩法提示 ' + ex.length + ' 条' : '');
         $('gf-menu-secs').innerHTML = html;
       }
       async function openMenu() {
@@ -396,6 +427,7 @@
         }
         if (chSel < 0 && chData.chapters.length) chSel = 0;
         $('gf-menu-q').value = '';
+        secOpen = false;
         menuList();
         menuSecs();
         $('gf-menu').classList.add('on');
@@ -404,16 +436,25 @@
 
       $('gf-menu-x').onclick = closeMenu;
       $('gf-menu').onclick = function (e) { if (e.target === this) closeMenu(); };
-      $('gf-menu-q').oninput = menuList;
+      $('gf-menu-q').oninput = function () { menuList(); menuSecs(); };
       $('gf-menu-ch').onclick = function (e) {
         var d = e.target.closest ? e.target.closest('.ch') : null;
         if (!d) return;
         chSel = parseInt(d.getAttribute('data-i'), 10);
+        secOpen = false;
         menuList();
         menuSecs();
         $('gf-menu-secs').scrollTop = 0;
       };
       $('gf-menu-secs').onclick = function (e) {
+        var g = e.target.closest ? e.target.closest('#gf-menu-grp') : null;
+        if (g) {
+          secOpen = !g.classList.contains('open');
+          var y = $('gf-menu-secs').scrollTop;
+          menuSecs();
+          $('gf-menu-secs').scrollTop = y;
+          return;
+        }
         var d = e.target.closest ? e.target.closest('.sec') : null;
         if (!d) return;
         var f = d.getAttribute('data-f');

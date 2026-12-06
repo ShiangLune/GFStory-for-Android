@@ -5,10 +5,10 @@
 
 ## 这是什么
 
-一个 **1.81 GB 的单体 APK**（`GFStory.apk`），安装即玩，不联网、不回源、不需要额外资源包：
+一个 **1.85 GB 的单体 APK**（`GFStory.apk`），安装即玩，不联网、不回源、不需要额外资源包：
 
-- 剧情脚本 2475 小节 / 224 章全部内置
-- 立绘、背景、UI 图 2693 张 + BGM/音效 569 条全部内置（`assets/`，ZIP_STORED 直存）
+- 剧情脚本 4580 小节 / 282 章全部内置
+- 立绘、背景、UI 图 2830 张 + BGM/音效 571 条全部内置（`assets/`，ZIP_STORED 直存）
 - 首次启动直接进入「开局剧情 · 第 1 节」
 
 ## 特性
@@ -19,11 +19,12 @@
 | 单包安装 | 资源全部打进 APK，装完直接玩，不需要外置资源目录，也不需要「所有文件访问」权限 |
 | 横屏全屏 | `sensorLandscape` + `setDecorFitsSystemWindows(false)` + `LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES`，内容铺满到摄像头挖孔区域 |
 | 桌面端 UI | 保留上游桌面版布局，不做手机端重排 |
-| 指北顺序 | 按 NGA《云玩家补剧情指北》重排为 4434 段播放序列（`playorder.json`），主线与活动按推荐顺序穿插 |
+| 指北顺序 | 按 NGA《云玩家补剧情指北》重排为 4580 段播放序列（`playorder.json`），主线与活动按推荐顺序穿插 |
 | 分段提示 | 每段播完弹出「本段已结束 / 下一段：章节 · 小节 / 进度 n/N」，可进入下一段或留在本段 |
 | 自动续播 | 开着「自动」时播完直接进下一段，并把「自动」和**速度**带到新一段（跨节保持） |
-| 交界处分支 | 主线与活动剧情交界（8 个插入点）询问「进入活动剧情 / 跳过，回主线」；自动模式下默认走主线 |
-| 结束判定 | 只认上游播完后显示的「故事结束」四个字，避免点「文本」查看全文时被误判为播完 |
+| 交界处分支 | 主线与活动剧情交界（6 个插入点）询问「进入活动剧情 / 跳过，回主线」；自动模式下默认走主线 |
+| 结束判定 | 只认「故事结束」出现在正文末尾，避免台词里提到这四个字时被误判为播完 |
+| 玩法提示折叠 | 161 条关卡玩法提示从小节列表里单独折叠到章尾，名称统一为「玩法提示 · N」，点开即读；整章都是提示时默认展开 |
 
 ## 目录结构
 
@@ -40,7 +41,7 @@ apk/
     ├── build.sh                # aapt2 → javac → d8
     ├── pack.py                 # 把 assets/ 与 classes.dex 追加进 base.apk（ZIP_STORED）
     ├── sign.sh                 # apksigner（v1+v2）
-    ├── gen_playorder2.py       # 生成 playorder.json（指北序 + 分支标注）
+    ├── gen_index.py            # 生成 chapters.json / playorder.json（指北序 + 分支 + 命名清洗）
     ├── mkicon2.py              # 由 icon.jpg 生成 5 档 mipmap
     └── jsx.py                  # 抽出 simulator.html 内联脚本做 node --check
 ```
@@ -65,7 +66,7 @@ bash scripts/sign.sh           # v1+v2 签名 → build/app-signed.apk
 
 ## 已知限制
 
-- 1.81 GB 体积卡着 GitHub Release 单文件 2 GB 上限，没有做 WebP 压缩。若要做小：立绘转 WebP 大约能省 40%+。
+- 1.85 GB 体积卡着 GitHub Release 单文件 2 GB 上限，没有做 WebP 压缩。若要做小：立绘转 WebP 大约能省 40%+。
 - 上游 UI 是桌面布局，横屏手机上文字偏小（和上游一致，非本 fork 引入）。
 
 ## 免责声明
