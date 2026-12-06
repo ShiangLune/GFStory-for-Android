@@ -77,9 +77,18 @@ public class MainActivity extends Activity {
         if (!cacheDir.exists()) cacheDir.mkdirs();
 
         web = new WebView(this);
-        // 调试期：确保总是读取 APK 内最新资源
-        web.clearCache(true);
-        web.clearFormData();
+        // 只有内置资源发生变化（chapters.json 大小改变）时才清一次缓存，
+        // 其余情况沿用 WebView 缓存，避免每次启动无谓地重建。
+        try {
+            long fp = getAssets().open("web/chapters.json").available();
+            android.content.SharedPreferences sp =
+                    getSharedPreferences("gf_meta", MODE_PRIVATE);
+            if (sp.getLong("web_fp", -1L) != fp) {
+                web.clearCache(true);
+                sp.edit().putLong("web_fp", fp).apply();
+            }
+        } catch (Exception ignored) {
+        }
         web.setLayoutParams(new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT));

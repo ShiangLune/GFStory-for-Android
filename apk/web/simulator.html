@@ -101,9 +101,6 @@
   </head>
   <body>
     <div id="app"></div>
-    <div id="gf-dbg" style="display:none;position:fixed;right:8px;bottom:8px;z-index:99998;
-      font:11px/1.4 monospace;color:#0f0;background:#000c;padding:4px 8px;
-      border-radius:6px;pointer-events:none;max-width:60vw">dbg</div>
 
     <div id="gf-menu">
       <div class="panel">
@@ -144,13 +141,6 @@
           lastClickAt = 0, toastTimer = null;
       var $ = function (id) { return document.getElementById(id); };
 
-      function dbg(msg) {
-        if (window.__GF_DEBUG) {
-          var d = $('gf-dbg');
-          if (d) { d.textContent = msg; d.style.display = 'block'; }
-        }
-        console.log('[gf] ' + msg);
-      }
 
       function esc(x) {
         return String(x == null ? '' : x).replace(/[&<>"]/g, function (c) {
@@ -190,15 +180,11 @@
         try {
           var db = await loadDb();
           meta = db[s] || null;
-          dbg('init ' + s + ' meta=' + (meta ? 1 : 0) + ' keys=' + Object.keys(db).length);
           var txt = await (await fetch('stories/' + s)).text();
           var ps = [], re = /<p>([\s\S]*?)<\/p>/g, m;
           while ((m = re.exec(txt))) { var t = strip(m[1]); if (t) ps.push(t); }
           if (ps.length) lastProbe = ps[ps.length - 1].slice(0, 26);
-          dbg('txt=' + txt.length + ' ps=' + ps.length +
-              ' probe=' + lastProbe.slice(0, 10));
         } catch (e) {
-          dbg('ERR ' + e);
         }
       }
 
@@ -290,7 +276,6 @@
         if (fired) return;
         fired = true;
         var b = autoBtn(), a = autoIntent || !!(b && b.classList.contains('toggled'));
-        dbg('END auto=' + a + ' branch=' + (meta && meta.branch ? 1 : 0));
         if (a && meta && meta.next) {
           var target = meta.branch ? meta.branch.altFile : meta.next;
           toast(meta.branch ? '自动播放 · 跳过活动，回主线' : '自动播放 · 进入下一段');
