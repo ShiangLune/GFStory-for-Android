@@ -1,8 +1,6 @@
 package com.gfstory.offline;
 
 import android.app.Activity;
-import android.content.Intent;
-import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.KeyEvent;
@@ -20,36 +18,23 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
 import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
-import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
 import java.util.HashMap;
 import java.util.Map;
 
 /**
- * 少女前线 · 剧情阅读器
+ * 少女前线 · 剧情阅读器（完全离线）
  *
- * 桌面端 UI + 强制横屏。所有本地请求走 http://localhost/<path>：
- *   1. assets/web/<path>  -> 内置资源（前端、剧情、立绘、BGM）
- *   2. 磁盘缓存
- *   3. 兜底回源 gfstory.pages.dev
- *
- * 若 assets 中没有 index.html（调试包），直接加载线上模拟器。
+ * 所有请求走 http://localhost/<path>，由 shouldInterceptRequest 直接从
+ * assets/web/<path> 读取；读不到就返回 404，**没有任何磁盘缓存或网络回源**。
+ * 外部链接一律拦截，不打开浏览器。
  */
 public class MainActivity extends Activity {
 
     private static final String HOST = "localhost";
-    private static final String ORIGIN = "https://gfstory.pages.dev";
-    private static final String DEBUG_ENTRY = "/simulator?story=startavg%2Fstart0.txt";
-    private static final long MAX_CACHE_BYTES = 24L * 1024 * 1024;
 
     private WebView web;
-    private File cacheDir;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -68,13 +53,9 @@ public class MainActivity extends Activity {
                             | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
         }
         if (Build.VERSION.SDK_INT >= 28) {
-            // 内容铺满全屏，延伸到摄像头挖孔区域（横屏时位于短边）
             getWindow().getAttributes().layoutInDisplayCutoutMode =
                     WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
         }
-
-        cacheDir = new File(getCacheDir(), "remote");
-        if (!cacheDir.exists()) cacheDir.mkdirs();
 
         web = new WebView(this);
         // 只有内置资源发生变化（chapters.json 大小改变）时才清一次缓存，
@@ -103,18 +84,10 @@ public class MainActivity extends Activity {
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
-        s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
         s.setTextZoom(100);
 
         web.setWebViewClient(new LocalClient());
-        web.setWebChromeClient(new WebChromeClient() {
-            @Override
-            public boolean onConsoleMessage(android.webkit.ConsoleMessage cm) {
-                android.util.Log.i("GFSTORY", cm.message()
-                        + " @" + cm.lineNumber());
-                return true;
-            }
-        });
+        web.setWebChromeClient(new WebChromeClient());
         web.setBackgroundColor(0xFF12141A);
 
         setContentView(web);
@@ -126,7 +99,11 @@ public class MainActivity extends Activity {
             // 直接进入剧情：默认播放「开局剧情 · 第 1 节」，左上角菜单可切换章节
             web.loadUrl("http://" + HOST + "/simulator.html?story=startavg%2Fstart0.txt");
         } else {
-            web.loadUrl(ORIGIN + DEBUG_ENTRY);
+            web.loadDataWithBaseURL(null,
+                    "<html><body style=\"background:#12141A;color:#eee;"
+                            + "font:16px/1.6 sans-serif;padding:2em\">"
+                            + "安装包内缺少 web/simulator.html，资源不完整。"
+                            + "</body></html>", "text/html", "utf-8", null);
         }
     }
 
@@ -193,91 +170,54 @@ public class MainActivity extends Activity {
         super.onDestroy();
     }
 
+    /** 只认 assets，未命中即 404；不落盘、不联网。 */
     private class LocalClient extends WebViewClient {
 
         @Override
         public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest req) {
-            Uri uri = req.getUrl();
-            if (uri == null || !HOST.equals(uri.getHost())) return null;
-
+            android.net.Uri uri = req.getUrl();
+            if (uri == null || !HOST.equals(uri.getHost())) {
+                return notFound();
+            }
             String path = uri.getPath();
             if (path == null || path.isEmpty()) path = "/index.html";
             if (path.endsWith("/")) path += "index.html";
 
+            // 禁止越界访问（../）
+            if (!path.startsWith("/") || path.contains("..")) return notFound();
+
             try {
                 return reply(path, getAssets().open("web" + path));
-            } catch (IOException ignored) { }
-
-            File f = cacheFile(path);
-            if (f != null && f.isFile() && f.length() > 0) {
-                try {
-                    return reply(path, new FileInputStream(f));
-                } catch (IOException ignored) { }
+            } catch (IOException e) {
+                return notFound();
             }
-
-            byte[] data = fetchRemote(path);
-            if (data == null) return null;
-            if (f != null && data.length < MAX_CACHE_BYTES) {
-                try {
-                    FileOutputStream fo = new FileOutputStream(f);
-                    fo.write(data);
-                    fo.close();
-                } catch (IOException ignored) { }
-            }
-            return reply(path, new ByteArrayInputStream(data));
         }
 
         @Override
         public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
-            Uri uri = req.getUrl();
-            if (uri != null && HOST.equals(uri.getHost())) return false;
-            try {
-                startActivity(new Intent(Intent.ACTION_VIEW, uri));
-            } catch (Exception ignored) { }
-            return true;
+            android.net.Uri uri = req.getUrl();
+            // 站内跳转放行，其它一律拦截（不打开外部浏览器）
+            return !(uri != null && HOST.equals(uri.getHost()));
         }
     }
 
-    private File cacheFile(String path) {
-        String name = path.substring(1).replace('/', '_');
-        if (name.length() > 180) return null;
-        return new File(cacheDir, name);
-    }
-
-    private byte[] fetchRemote(String path) {
-        HttpURLConnection c = null;
-        try {
-            c = (HttpURLConnection) new URL(ORIGIN + path).openConnection();
-            c.setConnectTimeout(12000);
-            c.setReadTimeout(30000);
-            c.setInstanceFollowRedirects(true);
-            c.setRequestProperty("User-Agent", "GFStoryOffline/1.0 (Android)");
-            c.setRequestProperty("Accept-Encoding", "identity");
-            if (c.getResponseCode() != 200) return null;
-            InputStream is = c.getInputStream();
-            ByteArrayOutputStream bos = new ByteArrayOutputStream();
-            byte[] buf = new byte[16384];
-            int n;
-            while ((n = is.read(buf)) > 0) bos.write(buf, 0, n);
-            is.close();
-            return bos.toByteArray();
-        } catch (Exception e) {
-            return null;
-        } finally {
-            if (c != null) c.disconnect();
-        }
+    private static WebResourceResponse notFound() {
+        Map<String, String> h = new HashMap<>();
+        h.put("Cache-Control", "no-store");
+        return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found",
+                h, new ByteArrayInputStream(new byte[0]));
     }
 
     private WebResourceResponse reply(String path, InputStream is) {
-        String type = mime(path);
-        WebResourceResponse r = new WebResourceResponse(type, "utf-8", is);
+        WebResourceResponse r = new WebResourceResponse(mime(path), "utf-8", is);
         Map<String, String> h = new HashMap<>();
         // 文本/前端资源不缓存（便于更新），图片音视频长缓存
+        String type = mime(path);
         boolean texty = type.contains("html") || type.contains("javascript")
                 || type.contains("json") || type.contains("css")
                 || type.startsWith("text/") || type.contains("wasm");
         h.put("Cache-Control", texty ? "no-cache, must-revalidate"
-                                     : "public, max-age=31536000");
+                : "public, max-age=31536000");
         r.setResponseHeaders(h);
         return r;
     }

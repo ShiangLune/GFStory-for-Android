@@ -15,7 +15,7 @@
 
 | 特性 | 说明 |
 |---|---|
-| 全离线 | WebView 内所有 `http://localhost/*` 请求由 `MainActivity` 从 `assets/web/` 读取，未命中才回退磁盘缓存，**没有任何回源逻辑** |
+| 全离线 | 清单里不声明 `INTERNET` 权限，装完就无法联网；WebView 内所有 `http://localhost/*` 请求由 `MainActivity` 从 `assets/web/` 读取，未命中直接 404，不回源、不落盘；Lua 运行时 `glue.wasm` 内置，字体走系统字体 |
 | 单包安装 | 资源全部打进 APK，装完直接玩，不需要外置资源目录，也不需要「所有文件访问」权限 |
 | 横屏全屏 | `sensorLandscape` + `setDecorFitsSystemWindows(false)` + `LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES`，内容铺满到摄像头挖孔区域 |
 | 桌面端 UI | 保留上游桌面版布局，不做手机端重排 |
@@ -36,7 +36,9 @@ apk/
 │   └── src/com/gfstory/offline/MainActivity.java
 ├── web/
 │   ├── simulator.html          # 上游 simulator.html + 注入脚本（分段/续播/分支/速度）
-│   └── playorder.json          # 4434 段指北播放序列（含 8 个分支点）
+│   ├── chapters.json           # 282 章索引（章名、cls、小节 pos）
+│   ├── playorder.json          # 4580 小节指北播放序列（含 6 个分支点）
+│   └── glue.wasm               # wasmoon 1.15.1 的 Lua 运行时（离线内置）
 └── scripts/
     ├── build.sh                # aapt2 → javac → d8
     ├── pack.py                 # 把 assets/ 与 classes.dex 追加进 base.apk（ZIP_STORED）
@@ -51,7 +53,9 @@ apk/
 不需要 Gradle，也不需要 Android Studio。整条链子可以在 arm64 Android 设备上跑：
 
 1. **工具链**：`aapt2`（Android 12+ 自带的 `/apex/com.android.webapp/bin/aapt2` 即可）、OpenJDK 17、`d8.jar` / `apksigner.jar`（build-tools r34）、`android.jar`（platform-34）
-2. **前端产物**：`assets/web/assets/*.js|css`（`StoryTeller-*.js`、`simulator-*.js` 等）来自上游 `gfstory.pages.dev` 的构建产物；本 fork 不重新打包 Vue
+2. **前端产物**：`assets/web/assets/*.js|css`（`StoryTeller-*.js`、`simulator-*.js` 等）来自上游 `gfstory.pages.dev` 的构建产物；本 fork 不重新打包 Vue。取到产物后要做两处离线修补，否则装到无网设备上会卡在加载：
+   - `StoryTeller-*.js` 里 wasmoon 的 `https://unpkg.com/wasmoon@<ver>/dist/glue.wasm` 改成 `/glue.wasm`（配 `web/glue.wasm`，同版本 wasmoon 1.15.1）
+   - `simulator.html` 的字体 `preload` 与 CSS 开头 `@import "https://fonts.font.im/..."` 删掉，改用系统字体
 3. **剧情与资源**：`assets/web/stories/`、`assets/web/images/`、`assets/web/audio/` 从上游站点或上游 Actions 产物获取
 4. **编译**：
 
