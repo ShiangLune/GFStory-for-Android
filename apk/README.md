@@ -60,7 +60,7 @@ apk/
     ├── sign.sh                 # apksigner（v1+v2）
     ├── gen_index.py            # 生成 chapters.json / playorder.json（指北序 + 分支 + 命名清洗）
     ├── mkicon2.py              # 由 icon.jpg 生成 5 档 mipmap
-    ├── dumpbranch.py          # 打印 playorder.json 里的分支点（调试用）
+    ├── dumpbranch.py           # 打印 playorder.json 里的分支点（调试用）
     └── jsx.py                  # 抽出 simulator.html 内联脚本做 node --check
 ```
 
