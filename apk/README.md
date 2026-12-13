@@ -5,11 +5,25 @@
 
 ## 这是什么
 
-一个 **1.86 GB 的单体 APK**（`GFStory.apk`），安装即玩，不联网、不回源、不需要额外资源包：
+一个 **1.86 GiB（1,998,657,638 字节）的单体 APK**（`GFStory.apk`），安装即玩，不联网、不回源、不需要额外资源包：
 
 - 剧情脚本 4580 小节 / 282 章全部内置
-- 立绘、背景、UI 图 2839 张 + BGM/音效 557 条全部内置（`assets/`，ZIP_STORED 直存）
+- 立绘、背景、UI 图 2839 张 + BGM/音效 557 条全部内置（`assets/`，ZIP_STORED 直存；数量按构建时 assets 目录统计，素材本身不入库）
 - 首次启动直接进入「开局剧情 · 第 1 节」
+
+## 版本与校验
+
+| 项 | 值 |
+|---|---|
+| 版本 | v1.0.0（versionName 1.0 / versionCode 1） |
+| 包名 | `com.gfstory.offline` |
+| 体积 | 1,998,657,638 字节（1.86 GiB） |
+| SHA256 | `54b4c68b8fd9192c735980a5dfa27c4ffaa08028ab12cd931f64c19534cb0ed9` |
+| MD5 | `f0a54e4d93e206005055db51d6eb500f` |
+| 签名 | 自签名（v1 + v2），升级需同签名包 |
+| 下载 | Release v1.0.0 里附网盘链接，仓库内不放 APK |
+
+以上以 [SHA256SUMS.txt](./SHA256SUMS.txt) 为准，版本号同时对应 AndroidManifest 的 `versionName 1.0`。
 
 ## 特性
 
@@ -34,6 +48,7 @@ apk/
 │   ├── AndroidManifest.xml     # 横屏、全屏主题、无 Gradle
 │   ├── res/                    # 图标 + 应用名（GFStory）
 │   └── src/com/gfstory/offline/MainActivity.java
+├── icon.jpg                    # 应用图标原图，mkicon2.py 由它生成 5 档 mipmap
 ├── web/
 │   ├── simulator.html          # 上游 simulator.html + 注入脚本（分段/续播/分支/速度）
 │   ├── chapters.json           # 282 章索引（章名、cls、小节 pos）
@@ -45,6 +60,7 @@ apk/
     ├── sign.sh                 # apksigner（v1+v2）
     ├── gen_index.py            # 生成 chapters.json / playorder.json（指北序 + 分支 + 命名清洗）
     ├── mkicon2.py              # 由 icon.jpg 生成 5 档 mipmap
+    ├── dumpbranch.py          # 打印 playorder.json 里的分支点（调试用）
     └── jsx.py                  # 抽出 simulator.html 内联脚本做 node --check
 ```
 
@@ -70,7 +86,7 @@ bash scripts/sign.sh           # v1+v2 签名 → build/app-signed.apk
 
 ## 已知限制
 
-- 1.86 GB 体积卡着 GitHub Release 单文件 2 GB 上限，没有做 WebP 压缩。若要做小：立绘转 WebP 大约能省 40%+。
+- 1.86 GiB 体积卡着 GitHub Release 单文件 2 GB 上限，没有做 WebP 压缩。若要做小：立绘转 WebP 大约能省 40%+。
 - 22 处引用的素材在上游站点、上游清单与 Wayback 存档中都不存在（5 首 BGM、7 个音效、4 张背景、6 个音频控制名）。这些位置静默跳过；其中 `Stop_AVG_loop` 那 1045 处引用本身是「停循环」指令，客户端没用循环音效，缺文件等价于无操作。
 - 上游 UI 是桌面布局，横屏手机上文字偏小（和上游一致，非本 fork 引入）。
 
