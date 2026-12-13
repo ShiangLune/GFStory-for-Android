@@ -1,4 +1,4 @@
-GFStory.apk  v1.0.0  (com.gfstory.offline, versionCode 1)
+GFStory.apk  v1.0.0  (com.gfstory.offline, versionName 1.0, versionCode 1)
 
 size    1998657638 bytes  (1.86 GiB)
 sha256  54b4c68b8fd9192c735980a5dfa27c4ffaa08028ab12cd931f64c19534cb0ed9
